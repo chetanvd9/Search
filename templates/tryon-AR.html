@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Try-On Studio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            border: 2px dashed #dee2e6;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #667eea;
+            background: #f0f8ff;
+        }
+
+        .upload-group {
+            margin-bottom: 25px;
+        }
+
+        .upload-group h3 {
+            color: #343a40;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .file-upload {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-upload input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-upload-label {
+            display: block;
+            padding: 15px;
+            background: #fff;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .file-upload-label:hover {
+            border-color: #667eea;
+            background: #f0f8ff;
+        }
+
+        .file-upload-label.has-files {
+            border-color: #28a745;
+            background: #d4edda;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #343a40;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .generate-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .results-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            min-height: 400px;
+        }
+
+        .results-section h3 {
+            color: #343a40;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .progress-section {
+            margin-bottom: 25px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .progress-text {
+            font-size: 0.9rem;
+            color: #6c757d;
+            text-align: center;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .result-item {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            position: relative;
+        }
+
+        .result-item:hover {
+            transform: translateY(-5px);
+        }
+
+        .result-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6c757d;
+        }
+
+        .result-item img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .result-status {
+            padding: 10px;
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .status-pending { color: #ffc107; }
+        .status-processing { color: #17a2b8; }
+        .status-completed { color: #28a745; }
+        .status-error { color: #dc3545; }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .success-message {
+            background: #d1ecf1;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 1px solid #b8daff;
+        }
+
+        .file-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .file-preview-item {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #e9ecef;
+        }
+
+        .file-preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .download-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Virtual Try-On Studio</h1>
+            <p>Upload a baby photo and up to 5 garments to see instant try-on results!</p>
+        </div>
+
+        <div class="main-content">
+            <div class="upload-section">
+                <form id="tryonForm" enctype="multipart/form-data">
+                    <div class="upload-group">
+                        <h3>👶 Baby Photo</h3>
+                        <div class="file-upload">
+                            <input type="file" id="personImage" accept="image/*" required>
+                            <label for="personImage" class="file-upload-label">
+                                Click to upload baby photo (Max 5MB)
+                            </label>
+                        </div>
+                        <div id="personPreview" class="file-preview"></div>
+                    </div>
+
+                    <div class="upload-group">
+                        <h3>👗 Garments (1-5 items)</h3>
+                        <div class="file-upload">
+                            <input type="file" id="garmentImages" accept="image/*" multiple required>
+                            <label for="garmentImages" class="file-upload-label">
+                                Click to upload garment photos (Max 3MB each)
+                            </label>
+                        </div>
+                        <div id="garmentPreview" class="file-preview"></div>
+                        <div id="garmentCount" style="margin-top: 10px; font-size: 0.9rem; color: #6c757d;"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender">
+                            <option value="">Select gender</option>
+                            <option value="boy">Boy</option>
+                            <option value="girl">Girl</option>
+                            <option value="unisex">Unisex</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="garmentType">Garment Type</label>
+                        <select id="garmentType">
+                            <option value="">Select garment type</option>
+                            <option value="dress">Dress</option>
+                            <option value="shirt">Shirt/Top</option>
+                            <option value="pants">Pants/Trousers</option>
+                            <option value="onesie">Onesie/Romper</option>
+                            <option value="jacket">Jacket/Sweater</option>
+                            <option value="sleepwear">Sleepwear</option>
+                            <option value="party-wear">Party Wear</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="style">Style Preference</label>
+                        <input type="text" id="style" placeholder="e.g., casual, formal, cute, colorful">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="instructions">Additional Instructions</label>
+                        <textarea id="instructions" placeholder="Any specific requirements or preferences..."></textarea>
+                    </div>
+
+                    <button type="submit" class="generate-btn" id="generateBtn">
+                        Generate Try-On Images
+                    </button>
+                </form>
+            </div>
+
+            <div class="results-section">
+                <h3>Generation Results</h3>
+                
+                <div id="progressSection" class="progress-section hidden">
+                    <div class="progress-bar">
+                        <div id="progressFill" class="progress-fill"></div>
+                    </div>
+                    <div id="progressText" class="progress-text">Preparing...</div>
+                </div>
+
+                <div id="messageArea"></div>
+                
+                <div id="resultsGrid" class="results-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let pollInterval;
+        let currentBatchId = null;
+
+        // File upload preview functionality
+        document.getElementById('personImage').addEventListener('change', function(e) {
+            handleFilePreview(e, 'personPreview', 1);
+            updateUploadLabel('personImage', e.target.files.length);
+        });
+
+        document.getElementById('garmentImages').addEventListener('change', function(e) {
+            handleFilePreview(e, 'garmentPreview', 5);
+            updateUploadLabel('garmentImages', e.target.files.length);
+            updateGarmentCount(e.target.files.length);
+        });
+
+        function handleFilePreview(event, previewId, maxFiles) {
+            const files = Array.from(event.target.files);
+            const preview = document.getElementById(previewId);
+            preview.innerHTML = '';
+
+            if (files.length > maxFiles) {
+                showMessage(`Maximum ${maxFiles} file(s) allowed`, 'error');
+                event.target.value = '';
+                return;
+            }
+
+            files.forEach((file, index) => {
+                if (!file.type.startsWith('image/')) {
+                    showMessage('Please select only image files', 'error');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const previewItem = document.createElement('div');
+                    previewItem.className = 'file-preview-item';
+                    previewItem.innerHTML = `<img src="${e.target.result}" alt="Preview ${index + 1}">`;
+                    preview.appendChild(previewItem);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function updateUploadLabel(inputId, fileCount) {
+            const label = document.querySelector(`label[for="${inputId}"]`);
+            if (fileCount > 0) {
+                label.classList.add('has-files');
+                if (inputId === 'personImage') {
+                    label.textContent = `✓ Baby photo selected`;
+                } else {
+                    label.textContent = `✓ ${fileCount} garment(s) selected`;
+                }
+            }
+        }
+
+        function updateGarmentCount(count) {
+            const countDiv = document.getElementById('garmentCount');
+            countDiv.textContent = `${count} garment(s) selected (max 5)`;
+            
+            if (count > 5) {
+                countDiv.style.color = '#dc3545';
+                countDiv.textContent += ' - Too many files!';
+            } else {
+                countDiv.style.color = '#6c757d';
+            }
+        }
+
+        // Form submission
+        document.getElementById('tryonForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const personImage = document.getElementById('personImage').files[0];
+            const garmentImages = Array.from(document.getElementById('garmentImages').files);
+            
+            if (!personImage) {
+                showMessage('Please select a baby photo', 'error');
+                return;
+            }
+            
+            if (garmentImages.length === 0) {
+                showMessage('Please select at least one garment', 'error');
+                return;
+            }
+            
+            if (garmentImages.length > 5) {
+                showMessage('Maximum 5 garment images allowed', 'error');
+                return;
+            }
+
+            // Disable form and show progress
+            const generateBtn = document.getElementById('generateBtn');
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<span class="loading-spinner"></span> Starting Generation...';
+            
+            showProgressSection();
+            clearResults();
+
+            try {
+                const formData = new FormData();
+                formData.append('person_image', personImage);
+                
+                garmentImages.forEach(file => {
+                    formData.append('garment_images', file);
+                });
+                
+                formData.append('gender', document.getElementById('gender').value);
+                formData.append('garment_type', document.getElementById('garmentType').value);
+                formData.append('style', document.getElementById('style').value);
+                formData.append('instructions', document.getElementById('instructions').value);
+
+                const response = await fetch('/api/try-on-batch', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(result.detail || 'Generation failed');
+                }
+
+                currentBatchId = result.batch_id;
+                showMessage(`Generation started! Processing ${result.total_garments} garment(s)...`, 'success');
+                
+                // Initialize result grid
+                initializeResultGrid(result.total_garments);
+                
+                // Start polling for results
+                startPolling(currentBatchId);
+
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage(`Error: ${error.message}`, 'error');
+                resetForm();
+            }
+        });
+
+        function showProgressSection() {
+            document.getElementById('progressSection').classList.remove('hidden');
+            updateProgress(0, 'Initializing...');
+        }
+
+        function hideProgressSection() {
+            document.getElementById('progressSection').classList.add('hidden');
+        }
+
+        function updateProgress(percentage, text) {
+            document.getElementById('progressFill').style.width = `${percentage}%`;
+            document.getElementById('progressText').textContent = text;
+        }
+
+        function initializeResultGrid(totalGarments) {
+            const resultsGrid = document.getElementById('resultsGrid');
+            resultsGrid.innerHTML = '';
+            
+            for (let i = 1; i <= totalGarments; i++) {
+                const resultItem = document.createElement('div');
+                resultItem.className = 'result-item';
+                resultItem.innerHTML = `
+                    <div class="result-image" id="image-${i}">
+                        <div class="loading-spinner"></div>
+                    </div>
+                    <div class="result-status status-pending" id="status-${i}">
+                        Garment ${i} - Pending
+                    </div>
+                `;
+                resultsGrid.appendChild(resultItem);
+            }
+        }
+
+        function startPolling(batchId) {
+            let pollCount = 0;
+            const maxPolls = 120; // 2 minutes max
+            
+            pollInterval = setInterval(async () => {
+                pollCount++;
+                
+                if (pollCount > maxPolls) {
+                    clearInterval(pollInterval);
+                    showMessage('Generation timed out. Please try again.', 'error');
+                    resetForm();
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`/api/status/${batchId}`);
+                    const data = await response.json();
+                    
+                    if (!response.ok) {
+                        throw new Error(data.detail || 'Status check failed');
+                    }
+
+                    updateResultsDisplay(data);
+                    
+                    // Update overall progress
+                    const progressPercentage = (data.completed_count / data.total_count) * 100;
+                    updateProgress(progressPercentage, 
+                        `${data.completed_count}/${data.total_count} completed`);
+                    
+                    if (data.overall_status === 'completed' || data.overall_status === 'partial_error') {
+                        clearInterval(pollInterval);
+                        hideProgressSection();
+                        resetForm();
+                        
+                        if (data.overall_status === 'completed') {
+                            showMessage('All generations completed successfully!', 'success');
+                        } else {
+                            showMessage('Some generations completed with errors', 'error');
+                        }
+                    }
+                    
+                } catch (error) {
+                    console.error('Polling error:', error);
+                    clearInterval(pollInterval);
+                    showMessage(`Status check failed: ${error.message}`, 'error');
+                    resetForm();
+                }
+            }, 1000); // Poll every second
+        }
+
+        function updateResultsDisplay(data) {
+            data.results.forEach(result => {
+                const imageContainer = document.getElementById(`image-${result.garment_index}`);
+                const statusContainer = document.getElementById(`status-${result.garment_index}`);
+                
+                // Update status
+                statusContainer.className = `result-status status-${result.status}`;
+                
+                switch (result.status) {
+                    case 'pending':
+                        statusContainer.textContent = `Garment ${result.garment_index} - Pending`;
+                        break;
+                    case 'processing':
+                        statusContainer.textContent = `Garment ${result.garment_index} - Processing...`;
+                        break;
+                    case 'completed':
+                        statusContainer.textContent = `Garment ${result.garment_index} - Completed`;
+                        if (result.image_url && imageContainer.innerHTML.includes('loading-spinner')) {
+                            imageContainer.innerHTML = `
+                                <img src="${result.image_url}" alt="Try-on result ${result.garment_index}">
+                                <button class="download-btn" onclick="downloadImage('${result.image_url}', ${result.garment_index})" title="Download">
+                                    ⬇
+                                </button>
+                            `;
+                        }
+                        break;
+                    case 'error':
+                        statusContainer.textContent = `Garment ${result.garment_index} - Error`;
+                        imageContainer.innerHTML = `
+                            <div style="color: #dc3545; padding: 20px; text-align: center;">
+                                <div>❌</div>
+                                <div style="font-size: 0.8rem; margin-top: 5px;">Generation Failed</div>
+                            </div>
+                        `;
+                        break;
+                }
+            });
+        }
+
+        function downloadImage(imageUrl, index) {
+            const link = document.createElement('a');
+            link.href = imageUrl;
+            link.download = `tryon-result-${index}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function showMessage(message, type) {
+            const messageArea = document.getElementById('messageArea');
+            const messageClass = type === 'error' ? 'error-message' : 'success-message';
+            
+            messageArea.innerHTML = `<div class="${messageClass}">${message}</div>`;
+            
+            // Auto-hide success messages after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageArea.innerHTML = '';
+                }, 5000);
+            }
+        }
+
+        function clearResults() {
+            document.getElementById('resultsGrid').innerHTML = '';
+            document.getElementById('messageArea').innerHTML = '';
+        }
+
+        function resetForm() {
+            const generateBtn = document.getElementById('generateBtn');
+            generateBtn.disabled = false;
+            generateBtn.textContent = 'Generate Try-On Images';
+            
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+            
+            hideProgressSection();
+        }
+
+        // Handle page unload to cleanup
+        window.addEventListener('beforeunload', function() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+            }
+            
+            // Optional: cleanup server-side data
+            if (currentBatchId) {
+                fetch(`/api/cleanup/${currentBatchId}`, { method: 'DELETE' })
+                    .catch(() => {}); // Ignore errors on cleanup
+            }
+        });
+
+        // Auto-cleanup completed batches after 5 minutes
+        function scheduleCleanup(batchId) {
+            setTimeout(() => {
+                fetch(`/api/cleanup/${batchId}`, { method: 'DELETE' })
+                    .catch(() => {}); // Ignore errors
+            }, 300000); // 5 minutes
+        }
+    </script>
+</body>
+</html>

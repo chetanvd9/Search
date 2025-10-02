@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Baby Product Search</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #f0f4f8, #e5e9f0);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      text-align: center;
+      padding: 2rem 1rem 1rem;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #1e293b;
+      letter-spacing: -0.5px;
+    }
+
+    .search-container {
+      margin-top: 1rem;
+      width: 100%;
+      max-width: 640px;
+      position: sticky;
+      top: 0;
+      background: linear-gradient(135deg, #f0f4f8, #e5e9f0);
+      padding: 1rem;
+      z-index: 10;
+    }
+
+    .search-box {
+      display: flex;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 50px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .search-box:focus-within {
+      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.3);
+      transform: translateY(-2px);
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 14px 18px;
+      border: none;
+      outline: none;
+      font-size: 1rem;
+      background: transparent;
+    }
+
+    button {
+      background: #4f46e5;
+      color: white;
+      padding: 0 20px;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 600;
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background: #4338ca;
+    }
+
+    .results {
+      margin-top: 2.5rem;
+      width: 100%;
+      max-width: 1100px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.8rem;
+      padding: 0 1rem 3rem;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      padding: 1.4rem;
+      animation: fadeIn 0.5s ease;
+      position: relative;
+    }
+
+    .card:hover {
+      transform: translateY(-6px) rotate(-0.5deg);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    }
+
+    .product-name {
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: #1e293b;
+      margin-bottom: 0.6rem;
+    }
+
+    .product-price {
+      color: #16a34a;
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .product-desc {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: #475569;
+      flex-grow: 1;
+    }
+
+    .badges {
+      margin-top: 0.8rem;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .badge.source { background: #e0e7ff; color: #4338ca; }
+    .badge.score { background: #dcfce7; color: #166534; }
+
+    .no-results {
+      margin-top: 2rem;
+      font-size: 1.05rem;
+      color: #64748b;
+      text-align: center;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    /* Loader */
+    .loader {
+      margin-top: 3rem;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #4f46e5;
+      animation: bounce 0.6s infinite alternate;
+    }
+
+    .dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes bounce {
+      from { transform: translateY(0); opacity: 0.6; }
+      to { transform: translateY(-12px); opacity: 1; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <header>Baby Product Search</header>
+
+  <div class="search-container">
+    <div class="search-box">
+      <input 
+        type="text" 
+        id="searchInput" 
+        placeholder="🔍 Search for diapers, toys, clothes..." 
+        onkeypress="if(event.key==='Enter'){searchProducts()}"
+      >
+      <button onclick="searchProducts()">Search</button>
+    </div>
+  </div>
+
+  <!-- Loader -->
+  <div id="loader" class="loader" style="display: none;">
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </div>
+
+  <div class="results" id="results"></div>
+
+  <script>
+    async function searchProducts() {
+      const query = document.getElementById("searchInput").value.trim();
+      if (!query) return;
+
+      const loader = document.getElementById("loader");
+      const resultsDiv = document.getElementById("results");
+
+      loader.style.display = "flex";
+      resultsDiv.innerHTML = "";
+
+      try {
+        const response = await fetch(`http://127.0.0.1:5000/search?query=${encodeURIComponent(query)}`);
+        const data = await response.json();
+
+        loader.style.display = "none";
+
+        if (!Array.isArray(data) || data.length === 0) {
+          resultsDiv.innerHTML = "<div class='no-results'>😔 No products found. Try another search.</div>";
+          return;
+        }
+
+        data.forEach(item => {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          card.innerHTML = `
+            <div class="product-name">${item.metadata.name || "Unnamed Product"}</div>
+            <div class="product-price">₹${item.metadata.price || "N/A"}</div>
+            <div class="product-desc">${item.document.substring(0, 120)}...</div>
+            <div class="badges">
+              <span class="badge source">Source: ${item.source || "N/A"}</span>
+              <span class="badge score">Score: ${item.rerank_score?.toFixed(3) || "N/A"}</span>
+            </div>
+          `;
+
+          resultsDiv.appendChild(card);
+        });
+      } catch (err) {
+        loader.style.display = "none";
+        resultsDiv.innerHTML = "<div class='no-results'>⚠️ Something went wrong. Try again.</div>";
+      }
+    }
+  </script>
+</body>
+</html>
