@@ -1,0 +1,6 @@
+chromadb
+groq
+rank_bm25
+sentence-transformers
+flask
+flask-cors
